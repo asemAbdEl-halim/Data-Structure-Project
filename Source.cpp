@@ -1,17 +1,18 @@
 #include <iostream>
 #include <string>
+#include <unordered_map>
 using namespace std;
 
-// Contact Structure
-struct Contact_GX {
+
+struct Contact {
     string name;
     string phone;
     string email;
 
-    Contact_GX* prev;
-    Contact_GX* next;
+    Contact* prev;
+    Contact* next;
 
-    Contact_GX(string n, string p, string e) {
+    Contact(string n, string p, string e) {
         name = n;
         phone = p;
         email = e;
@@ -21,20 +22,20 @@ struct Contact_GX {
     }
 };
 
-// Doubly Linked List
-class ContactList_GX {
+
+class ContactList {
 private:
-    Contact_GX* head;
-    Contact_GX* tail;
+    Contact* head;
+    Contact* tail;
 
 public:
-    ContactList_GX() {
+    ContactList() {
         head = nullptr;
         tail = nullptr;
     }
 
-    // Add Contact in alphabetical order
-    void addContact(Contact_GX* contact) {
+    
+    void addContact(Contact* contact) {
 
         if (contact == nullptr) {
             return;
@@ -53,7 +54,7 @@ public:
             return;
         }
 
-        Contact_GX* current = head;
+        Contact* current = head;
 
         while (current->next != nullptr &&
             current->next->name < contact->name) {
@@ -73,7 +74,7 @@ public:
         current->next = contact;
     }
 
-    // Display all contacts
+    
     void displayAll() {
 
         if (head == nullptr) {
@@ -81,7 +82,7 @@ public:
             return;
         }
 
-        Contact_GX* current = head;
+        Contact* current = head;
 
         cout << "\n===== All Contacts (A-Z) =====\n";
 
@@ -97,8 +98,8 @@ public:
         }
     }
 
-    // Delete Contact from the list
-    void deleteContact(Contact_GX* contact) {
+    
+    void deleteContact(Contact* contact) {
 
         if (contact == nullptr) {
             return;
@@ -121,4 +122,54 @@ public:
         contact->prev = nullptr;
         contact->next = nullptr;
     }
+
+
+    ~ContactList() {
+    Contact* cur = head;
+    while (cur != nullptr) {
+        Contact* nxt = cur->next;
+        delete cur;
+        cur = nxt;
+        }
+    }
 };
+
+class PhoneTable_GX {
+private:
+    unordered_map<string,Contact*> table;
+
+public:
+    Contact* search (const string& phone) const{
+
+        auto it = table.find(phone);
+
+        if (it != table.end()) {
+        return (it->second);
+        }
+
+        return(nullptr);
+        
+    }
+
+    bool add(Contact* c){
+
+        return(table.emplace(c->phone,c)).second;
+    }
+
+    Contact* remove (const string& phone) {
+        auto it = table.find(phone);
+
+        if (it == table.end()) {
+            return nullptr;
+        }
+        
+        Contact* ptr = it ->second;
+        
+        table.erase(it);
+
+        return ptr;
+
+    }
+
+};
+
