@@ -6,7 +6,6 @@
 #include <cctype>
 using namespace std;
 
-// Convert name to lowercase for case-insensitive comparison.
 string lowerName(string name) {
     for (int i = 0; i < (int)name.length(); i++) {
         name[i] = (char)tolower((unsigned char)name[i]);
@@ -14,17 +13,15 @@ string lowerName(string name) {
     return name;
 }
 
-// ==================== PERSON 1: CONTACT ====================
-
-struct Contact_GX {
+struct Contact {
     string name;
     string phone;
     string email;
 
-    Contact_GX* prev;
-    Contact_GX* next;
+    Contact* prev;
+    Contact* next;
 
-    Contact_GX(string n, string p, string e) {
+    Contact(string n, string p, string e) {
         name = n;
         phone = p;
         email = e;
@@ -33,7 +30,7 @@ struct Contact_GX {
     }
 };
 
-bool contactLess(Contact_GX* first, Contact_GX* second) {
+bool contactLess(Contact* first, Contact* second) {
     string name1 = lowerName(first->name);
     string name2 = lowerName(second->name);
 
@@ -44,20 +41,18 @@ bool contactLess(Contact_GX* first, Contact_GX* second) {
     return first->phone < second->phone;
 }
 
-// ==================== PERSON 1: DOUBLY LINKED LIST ====================
-
-class ContactList_GX {
+class ContactList {
 private:
-    Contact_GX* head;
-    Contact_GX* tail;
+    Contact* head;
+    Contact* tail;
 
 public:
-    ContactList_GX() {
+    ContactList() {
         head = nullptr;
         tail = nullptr;
     }
 
-    void addContact(Contact_GX* contact) {
+    void addContact(Contact* contact) {
         if (contact == nullptr) {
             return;
         }
@@ -78,7 +73,7 @@ public:
             return;
         }
 
-        Contact_GX* current = head;
+        Contact* current = head;
 
         while (current->next != nullptr &&
             contactLess(current->next, contact)) {
@@ -98,9 +93,7 @@ public:
         current->next = contact;
     }
 
-    // Remove the contact from the list only.
-    // The Contact object itself is not deleted here.
-    void deleteContact(Contact_GX* contact) {
+    void deleteContact(Contact* contact) {
         if (contact == nullptr) {
             return;
         }
@@ -129,7 +122,7 @@ public:
             return;
         }
 
-        Contact_GX* current = head;
+        Contact* current = head;
 
         cout << "\n=== All Contacts (A-Z) ===\n";
 
@@ -144,9 +137,9 @@ public:
         cout << "==========================\n";
     }
 
-    vector<Contact_GX*> getAllContacts() {
-        vector<Contact_GX*> contacts;
-        Contact_GX* current = head;
+    vector<Contact*> getAllContacts() {
+        vector<Contact*> contacts;
+        Contact* current = head;
 
         while (current != nullptr) {
             contacts.push_back(current);
@@ -156,29 +149,26 @@ public:
         return contacts;
     }
 
-    // This list owns the Contact objects.
-    ~ContactList_GX() {
-        Contact_GX* current = head;
+    ~ContactList() {
+        Contact* current = head;
 
         while (current != nullptr) {
-            Contact_GX* nextContact = current->next;
+            Contact* nextContact = current->next;
             delete current;
             current = nextContact;
         }
     }
 
-    ContactList_GX(const ContactList_GX&) = delete;
-    ContactList_GX& operator=(const ContactList_GX&) = delete;
+    ContactList(const ContactList&) = delete;
+    ContactList& operator=(const ContactList&) = delete;
 };
 
-// ==================== PERSON 2: HASH TABLE ====================
-
-class PhoneTable_GX {
+class PhoneTable {
 private:
-    unordered_map<string, Contact_GX*> table;
+    unordered_map<string, Contact*> table;
 
 public:
-    Contact_GX* search(const string& phone) const {
+    Contact* search(const string& phone) const {
         auto it = table.find(phone);
 
         if (it != table.end()) {
@@ -188,49 +178,44 @@ public:
         return nullptr;
     }
 
-    bool add(Contact_GX* contact) {
-        if (contact == nullptr) {
-            return false;
-        }
-
-        return table.emplace(contact->phone, contact).second;
+    bool add(Contact* contact) {
+        
+        return (table.emplace(contact->phone, contact).second);
     }
 
-    Contact_GX* remove(const string& phone) {
+    Contact* remove(const string& phone) {
         auto it = table.find(phone);
 
         if (it == table.end()) {
             return nullptr;
         }
 
-        Contact_GX* contact = it->second;
+        Contact* contact = it->second;
         table.erase(it);
 
         return contact;
     }
 };
 
-// ==================== PERSON 3: BINARY SEARCH TREE ====================
+struct TreeNode {
+    Contact* contact;
+    TreeNode* left;
+    TreeNode* right;
 
-struct TreeNode_GX {
-    Contact_GX* contact;
-    TreeNode_GX* left;
-    TreeNode_GX* right;
-
-    TreeNode_GX(Contact_GX* c) {
+    TreeNode(Contact* c) {
         contact = c;
         left = nullptr;
         right = nullptr;
     }
 };
 
-class NameBST_GX {
+class NameBST {
 private:
-    TreeNode_GX* root;
+    TreeNode* root;
 
-    TreeNode_GX* insertNode(TreeNode_GX* node, Contact_GX* contact) {
+    TreeNode* insertNode(TreeNode* node, Contact* contact) {
         if (node == nullptr) {
-            return new TreeNode_GX(contact);
+            return new TreeNode(contact);
         }
 
         if (contactLess(contact, node->contact)) {
@@ -243,8 +228,8 @@ private:
         return node;
     }
 
-    void findMatches(TreeNode_GX* node, string name,
-        vector<Contact_GX*>& result) const {
+    void findMatches(TreeNode* node, string name,
+        vector<Contact*>& result) const {
         if (node == nullptr) {
             return;
         }
@@ -265,7 +250,7 @@ private:
         }
     }
 
-    TreeNode_GX* minimumNode(TreeNode_GX* node) {
+    TreeNode* minimumNode(TreeNode* node) {
         while (node->left != nullptr) {
             node = node->left;
         }
@@ -273,7 +258,7 @@ private:
         return node;
     }
 
-    TreeNode_GX* deleteNode(TreeNode_GX* node, Contact_GX* contact) {
+    TreeNode* deleteNode(TreeNode* node, Contact* contact) {
         if (node == nullptr) {
             return nullptr;
         }
@@ -286,17 +271,17 @@ private:
         }
         else {
             if (node->left == nullptr) {
-                TreeNode_GX* temp = node->right;
+                TreeNode* temp = node->right;
                 delete node;
                 return temp;
             }
             else if (node->right == nullptr) {
-                TreeNode_GX* temp = node->left;
+                TreeNode* temp = node->left;
                 delete node;
                 return temp;
             }
 
-            TreeNode_GX* temp = minimumNode(node->right);
+            TreeNode* temp = minimumNode(node->right);
             node->contact = temp->contact;
             node->right = deleteNode(node->right, temp->contact);
         }
@@ -304,7 +289,7 @@ private:
         return node;
     }
 
-    void clearTree(TreeNode_GX* node) {
+    void clearTree(TreeNode* node) {
         if (node == nullptr) {
             return;
         }
@@ -315,45 +300,39 @@ private:
     }
 
 public:
-    NameBST_GX() {
+    NameBST() {
         root = nullptr;
     }
 
-    void insert(Contact_GX* contact) {
+    void insert(Contact* contact) {
         root = insertNode(root, contact);
     }
 
-    vector<Contact_GX*> searchByName(string name) const {
-        vector<Contact_GX*> result;
+    vector<Contact*> searchByName(string name) const {
+        vector<Contact*> result;
         findMatches(root, lowerName(name), result);
         return result;
     }
 
-    void remove(Contact_GX* contact) {
+    void remove(Contact* contact) {
         if (contact != nullptr) {
             root = deleteNode(root, contact);
         }
     }
 
-    ~NameBST_GX() {
+    ~NameBST() {
         clearTree(root);
     }
 
-    NameBST_GX(const NameBST_GX&) = delete;
-    NameBST_GX& operator=(const NameBST_GX&) = delete;
+    NameBST(const NameBST&) = delete;
+    NameBST& operator=(const NameBST&) = delete;
 };
 
-// ==================== TEMPORARY PERSON 4 CONNECTION ====================
-// This class connects the three data structures until Person 4 finishes
-// the final ContactManager class.
-
-class ContactManager_GX {
+class ContactManager {
 private:
-    // The list is the only structure that deletes Contact objects.
-    // Other structures store pointers to the same Contact objects.
-    ContactList_GX contactList;
-    PhoneTable_GX phoneTable;
-    NameBST_GX nameTree;
+    ContactList contactList;
+    PhoneTable phoneTable;
+    NameBST nameTree;
 
 public:
     bool addContact(string name, string phone, string email) {
@@ -365,7 +344,7 @@ public:
             return false;
         }
 
-        Contact_GX* contact = new Contact_GX(name, phone, email);
+        Contact* contact = new Contact(name, phone, email);
 
         phoneTable.add(contact);
         contactList.addContact(contact);
@@ -374,16 +353,16 @@ public:
         return true;
     }
 
-    Contact_GX* searchByPhone(string phone) const {
+    Contact* searchByPhone(string phone) const {
         return phoneTable.search(phone);
     }
 
-    vector<Contact_GX*> searchByName(string name) const {
+    vector<Contact*> searchByName(string name) const {
         return nameTree.searchByName(name);
     }
 
     bool deleteContact(string phone) {
-        Contact_GX* contact = phoneTable.search(phone);
+        Contact* contact = phoneTable.search(phone);
 
         if (contact == nullptr) {
             return false;
@@ -393,8 +372,6 @@ public:
         nameTree.remove(contact);
         contactList.deleteContact(contact);
 
-        // The Contact object is deleted here, after removing it from
-        // all structures. The list will no longer delete this object.
         delete contact;
 
         return true;
@@ -402,19 +379,18 @@ public:
 
     bool updateContact(string oldPhone, string newName,
         string newPhone, string newEmail) {
-        Contact_GX* contact = phoneTable.search(oldPhone);
+        Contact* contact = phoneTable.search(oldPhone);
 
         if (contact == nullptr || newName.empty() || newPhone.empty()) {
             return false;
         }
 
-        Contact_GX* phoneCheck = phoneTable.search(newPhone);
+        Contact* phoneCheck = phoneTable.search(newPhone);
 
         if (phoneCheck != nullptr && phoneCheck != contact) {
             return false;
         }
 
-        // Remove the old pointer from all indexes before changing its key.
         phoneTable.remove(oldPhone);
         nameTree.remove(contact);
         contactList.deleteContact(contact);
@@ -430,7 +406,7 @@ public:
         return true;
     }
 
-    vector<Contact_GX*> getAllContacts() {
+    vector<Contact*> getAllContacts() {
         return contactList.getAllContacts();
     }
 
@@ -439,18 +415,16 @@ public:
     }
 };
 
-// ==================== PERSON 5: FILE HANDLING ====================
-
-class FileHandler_GX {
+class FileHandler {
 public:
-    static bool saveToFile(ContactManager_GX& manager, string filename) {
+    static bool saveToFile(ContactManager& manager, string filename) {
         ofstream file(filename.c_str());
 
         if (!file.is_open()) {
             return false;
         }
 
-        vector<Contact_GX*> contacts = manager.getAllContacts();
+        vector<Contact*> contacts = manager.getAllContacts();
 
         for (int i = 0; i < (int)contacts.size(); i++) {
             file << contacts[i]->name << "|"
@@ -462,7 +436,7 @@ public:
         return !file.fail();
     }
 
-    static int loadFromFile(ContactManager_GX& manager, string filename) {
+    static int loadFromFile(ContactManager& manager, string filename) {
         ifstream file(filename.c_str());
 
         if (!file.is_open()) {
@@ -494,9 +468,7 @@ public:
     }
 };
 
-// ==================== MAIN MENU ====================
-
-void showContact(Contact_GX* contact) {
+void showContact(Contact* contact) {
     if (contact == nullptr) {
         return;
     }
@@ -507,9 +479,9 @@ void showContact(Contact_GX* contact) {
 }
 
 int main() {
-    ContactManager_GX manager;
+    ContactManager manager;
 
-    int loaded = FileHandler_GX::loadFromFile(manager, "contacts.txt");
+    int loaded = FileHandler::loadFromFile(manager, "contacts.txt");
 
     if (loaded > 0) {
         cout << loaded << " contact(s) loaded from file.\n";
@@ -554,7 +526,7 @@ int main() {
             cout << "Enter Phone: ";
             getline(cin, phone);
 
-            Contact_GX* contact = manager.searchByPhone(phone);
+            Contact* contact = manager.searchByPhone(phone);
 
             if (contact != nullptr) {
                 cout << "Contact Found:\n";
@@ -570,7 +542,7 @@ int main() {
             cout << "Enter Name: ";
             getline(cin, name);
 
-            vector<Contact_GX*> result = manager.searchByName(name);
+            vector<Contact*> result = manager.searchByName(name);
 
             if (result.empty()) {
                 cout << "[Not Found] No contact with this name.\n";
@@ -623,7 +595,7 @@ int main() {
             manager.displayAll();
         }
         else if (choice == 7) {
-            if (FileHandler_GX::saveToFile(manager, "contacts.txt")) {
+            if (FileHandler::saveToFile(manager, "contacts.txt")) {
                 cout << "Contacts saved successfully.\n";
             }
             else {
