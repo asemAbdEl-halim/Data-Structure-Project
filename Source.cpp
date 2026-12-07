@@ -6,13 +6,14 @@
 #include <cctype>
 using namespace std;
 
+// Convert name to lowercase for case-insensitive comparison.
 string lowerName(string name) {
     for (int i = 0; i < (int)name.length(); i++) {
         name[i] = (char)tolower((unsigned char)name[i]);
     }
     return name;
 }
-
+// ==================== PERSON 1: CONTACT ====================
 struct Contact {
     string name;
     string phone;
@@ -40,7 +41,7 @@ bool contactLess(Contact* first, Contact* second) {
 
     return first->phone < second->phone;
 }
-
+// ==================== PERSON 1: DOUBLY LINKED LIST ====================
 class ContactList {
 private:
     Contact* head;
@@ -92,7 +93,8 @@ public:
 
         current->next = contact;
     }
-
+    // Remove the contact from the list only.
+    // The Contact object itself is not deleted here.
     void deleteContact(Contact* contact) {
         if (contact == nullptr) {
             return;
@@ -148,7 +150,7 @@ public:
 
         return contacts;
     }
-
+    // This list owns the Contact objects.
     ~ContactList() {
         Contact* current = head;
 
@@ -162,7 +164,7 @@ public:
     ContactList(const ContactList&) = delete;
     ContactList& operator=(const ContactList&) = delete;
 };
-
+// ==================== PERSON 2: HASH TABLE ====================
 class PhoneTable {
 private:
     unordered_map<string, Contact*> table;
@@ -179,7 +181,7 @@ public:
     }
 
     bool add(Contact* contact) {
-        
+
         return (table.emplace(contact->phone, contact).second);
     }
 
@@ -196,7 +198,7 @@ public:
         return contact;
     }
 };
-
+// ==================== PERSON 3: BINARY SEARCH TREE ====================
 struct TreeNode {
     Contact* contact;
     TreeNode* left;
@@ -327,7 +329,8 @@ public:
     NameBST(const NameBST&) = delete;
     NameBST& operator=(const NameBST&) = delete;
 };
-
+// ==================== PERSON 4: CONTACT MANAGER ====================
+// This class connects the three data structures.
 class ContactManager {
 private:
     ContactList contactList;
@@ -335,18 +338,27 @@ private:
     NameBST nameTree;
 
 public:
+    ContactManager() {}
+    // Add a new contact to all three data structures.
     bool addContact(string name, string phone, string email) {
         if (name.empty() || phone.empty()) {
             return false;
         }
 
+        // Phone numbers must be unique.
         if (phoneTable.search(phone) != nullptr) {
             return false;
         }
 
+        // Create the Contact only once.
         Contact* contact = new Contact(name, phone, email);
 
-        phoneTable.add(contact);
+        // Add the same pointer to the three structures.
+        if (!phoneTable.add(contact)) {
+            delete contact;
+            return false;
+        }
+
         contactList.addContact(contact);
         nameTree.insert(contact);
 
@@ -361,30 +373,16 @@ public:
         return nameTree.searchByName(name);
     }
 
-    bool deleteContact(string phone) {
-        Contact* contact = phoneTable.search(phone);
-
-        if (contact == nullptr) {
-            return false;
-        }
-
-        phoneTable.remove(phone);
-        nameTree.remove(contact);
-        contactList.deleteContact(contact);
-
-        delete contact;
-
-        return true;
-    }
-
     bool updateContact(string oldPhone, string newName,
         string newPhone, string newEmail) {
+
         Contact* contact = phoneTable.search(oldPhone);
 
         if (contact == nullptr || newName.empty() || newPhone.empty()) {
             return false;
         }
 
+        // Do not allow using another contact's phone number.
         Contact* phoneCheck = phoneTable.search(newPhone);
 
         if (phoneCheck != nullptr && phoneCheck != contact) {
@@ -406,15 +404,35 @@ public:
         return true;
     }
 
+    // Delete a contact from all three structures.
+    bool deleteContact(string phone) {
+        Contact* contact = phoneTable.search(phone);
+
+        if (contact == nullptr) {
+            return false;
+        }
+
+        phoneTable.remove(phone);
+        nameTree.remove(contact);
+        contactList.deleteContact(contact);
+
+        // Delete the object after removing its pointer from every structure.
+        delete contact;
+
+        return true;
+    }
     vector<Contact*> getAllContacts() {
         return contactList.getAllContacts();
     }
-
     void displayAll() {
         contactList.displayAll();
     }
-};
 
+    // The manager must not be copied because it owns dynamic Contact objects.
+    ContactManager(const ContactManager&) = delete;
+    ContactManager& operator=(const ContactManager&) = delete;
+};
+// ==================== PERSON 5: FILE HANDLING ====================
 class FileHandler {
 public:
     static bool saveToFile(ContactManager& manager, string filename) {
@@ -467,7 +485,7 @@ public:
         return loaded;
     }
 };
-
+// ==================== MAIN MENU ====================
 void showContact(Contact* contact) {
     if (contact == nullptr) {
         return;
