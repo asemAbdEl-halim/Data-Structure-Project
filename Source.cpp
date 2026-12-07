@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <fstream>
 #include <cctype>
+#include <stack>
 using namespace std;
 
 // Convert name to lowercase for case-insensitive comparison.
@@ -329,6 +330,150 @@ public:
     NameBST(const NameBST&) = delete;
     NameBST& operator=(const NameBST&) = delete;
 };
+// ==================== BONUS: RECENTLY VIEWED ====================
+
+struct RecentNode {
+    Contact* contact;
+    RecentNode* prev;
+    RecentNode* next;
+
+    RecentNode(Contact* c) {
+        contact = c;
+        prev = nullptr;
+        next = nullptr;
+    }
+};
+
+class RecentlyViewed {
+private:
+    RecentNode* head;
+    RecentNode* tail;
+    int count;
+
+    void removeNode(RecentNode* node) {
+        if (node == nullptr) {
+            return;
+        }
+
+        if (node == head) {
+            head = node->next;
+        }
+        else {
+            node->prev->next = node->next;
+        }
+
+        if (node == tail) {
+            tail = node->prev;
+        }
+        else {
+            node->next->prev = node->prev;
+        }
+
+        delete node;
+        count--;
+    }
+
+public:
+    RecentlyViewed() {
+        head = nullptr;
+        tail = nullptr;
+        count = 0;
+    }
+
+    void addViewed(Contact* contact) {
+        if (contact == nullptr) {
+            return;
+        }
+
+        // If the contact is already in the list, move it to the end.
+        RecentNode* current = head;
+
+        while (current != nullptr) {
+            if (current->contact == contact) {
+                removeNode(current);
+                break;
+            }
+
+            current = current->next;
+        }
+
+        RecentNode* newNode = new RecentNode(contact);
+
+        if (head == nullptr) {
+            head = newNode;
+            tail = newNode;
+        }
+        else {
+            newNode->prev = tail;
+            tail->next = newNode;
+            tail = newNode;
+        }
+
+        count++;
+
+        // Keep only the last 5 viewed contacts.
+        if (count > 5) {
+            removeNode(head);
+        }
+    }
+
+    void removeViewed(Contact* contact) {
+        RecentNode* current = head;
+
+        while (current != nullptr) {
+            RecentNode* nextNode = current->next;
+
+            if (current->contact == contact) {
+                removeNode(current);
+                return;
+            }
+
+            current = nextNode;
+        }
+    }
+
+    void display() {
+        if (head == nullptr) {
+            cout << "Recently Viewed list is empty.\n";
+            return;
+        }
+
+        cout << "\n=== Recently Viewed (Oldest to Newest) ===\n";
+
+        RecentNode* current = head;
+
+        while (current != nullptr) {
+            cout << current->contact->name << " | "
+                << current->contact->phone << " | "
+                << current->contact->email << "\n";
+
+            current = current->next;
+        }
+    }
+
+    ~RecentlyViewed() {
+        RecentNode* current = head;
+
+        while (current != nullptr) {
+            RecentNode* nextNode = current->next;
+            delete current;
+            current = nextNode;
+        }
+    }
+
+    RecentlyViewed(const RecentlyViewed&) = delete;
+    RecentlyViewed& operator=(const RecentlyViewed&) = delete;
+};
+
+// ==================== BONUS: UNDO ====================
+
+struct UndoAction {
+    string action;
+    string name;
+    string phone;
+    string email;
+};
+
 // ==================== PERSON 4: CONTACT MANAGER ====================
 // This class connects the three data structures.
 class ContactManager {
@@ -336,24 +481,21 @@ private:
     ContactList contactList;
     PhoneTable phoneTable;
     NameBST nameTree;
+    RecentlyViewed recentlyViewed;
+    stack<UndoAction> undoStack;
 
-public:
-    ContactManager() {}
-    // Add a new contact to all three data structures.
-    bool addContact(string name, string phone, string email) {
+    // These two functions are used by Undo.
+    bool addContactWithoutUndo(string name, string phone, string email) {
         if (name.empty() || phone.empty()) {
             return false;
         }
 
-        // Phone numbers must be unique.
         if (phoneTable.search(phone) != nullptr) {
             return false;
         }
 
-        // Create the Contact only once.
         Contact* contact = new Contact(name, phone, email);
 
-        // Add the same pointer to the three structures.
         if (!phoneTable.add(contact)) {
             delete contact;
             return false;
@@ -365,12 +507,58 @@ public:
         return true;
     }
 
-    Contact* searchByPhone(string phone) const {
-        return phoneTable.search(phone);
+    bool deleteContactWithoutUndo(string phone) {
+        Contact* contact = phoneTable.search(phone);
+
+        if (contact == nullptr) {
+            return false;
+        }
+
+        recentlyViewed.removeViewed(contact);
+        phoneTable.remove(phone);
+        nameTree.remove(contact);
+        contactList.deleteContact(contact);
+        delete contact;
+
+        return true;
     }
 
-    vector<Contact*> searchByName(string name) const {
-        return nameTree.searchByName(name);
+public:
+    ContactManager() {}
+    // Add a new contact to all three data structures.
+    bool addContact(string name, string phone, string email) {
+        if (!addContactWithoutUndo(name, phone, email)) {
+            return false;
+        }
+
+        UndoAction action;
+        action.action = "ADD";
+        action.name = name;
+        action.phone = phone;
+        action.email = email;
+
+        undoStack.push(action);
+        return true;
+    }
+
+    Contact* searchByPhone(string phone) {
+        Contact* contact = phoneTable.search(phone);
+
+        if (contact != nullptr) {
+            recentlyViewed.addViewed(contact);
+        }
+
+        return contact;
+    }
+
+    vector<Contact*> searchByName(string name) {
+        vector<Contact*> result = nameTree.searchByName(name);
+
+        for (int i = 0; i < (int)result.size(); i++) {
+            recentlyViewed.addViewed(result[i]);
+        }
+
+        return result;
     }
 
     bool updateContact(string oldPhone, string newName,
@@ -412,14 +600,41 @@ public:
             return false;
         }
 
-        phoneTable.remove(phone);
-        nameTree.remove(contact);
-        contactList.deleteContact(contact);
+        UndoAction action;
+        action.action = "DELETE";
+        action.name = contact->name;
+        action.phone = contact->phone;
+        action.email = contact->email;
 
-        // Delete the object after removing its pointer from every structure.
-        delete contact;
+        if (!deleteContactWithoutUndo(phone)) {
+            return false;
+        }
 
+        undoStack.push(action);
         return true;
+    }
+
+    bool undoLastAction() {
+        if (undoStack.empty()) {
+            return false;
+        }
+
+        UndoAction action = undoStack.top();
+        undoStack.pop();
+
+        if (action.action == "ADD") {
+            return deleteContactWithoutUndo(action.phone);
+        }
+        else if (action.action == "DELETE") {
+            return addContactWithoutUndo(
+                action.name, action.phone, action.email);
+        }
+
+        return false;
+    }
+
+    void displayRecentlyViewed() {
+        recentlyViewed.display();
     }
     vector<Contact*> getAllContacts() {
         return contactList.getAllContacts();
@@ -512,7 +727,9 @@ int main() {
         cout << "4. Update Contact\n";
         cout << "5. Delete Contact\n";
         cout << "6. Display All (A-Z)\n";
-        cout << "7. Exit\n";
+        cout << "7. Recently Viewed\n";
+        cout << "8. Undo Last Action\n";
+        cout << "9. Exit\n";
 
         int choice;
         cout << "Choice: ";
@@ -613,6 +830,17 @@ int main() {
             manager.displayAll();
         }
         else if (choice == 7) {
+            manager.displayRecentlyViewed();
+        }
+        else if (choice == 8) {
+            if (manager.undoLastAction()) {
+                cout << "[Success] Last ADD/DELETE action was undone.\n";
+            }
+            else {
+                cout << "[Error] There is no action to undo.\n";
+            }
+        }
+        else if (choice == 9) {
             if (FileHandler::saveToFile(manager, "contacts.txt")) {
                 cout << "Contacts saved successfully.\n";
             }
@@ -624,7 +852,7 @@ int main() {
             break;
         }
         else {
-            cout << "[Error] Invalid choice. Enter a number from 1 to 7.\n";
+            cout << "[Error] Invalid choice. Enter a number from 1 to 9.\n";
         }
     }
 
